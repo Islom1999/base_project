@@ -1,0 +1,115 @@
+{
+  "name": "base_admin",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "projectType": "application",
+  "prefix": "app",
+  "sourceRoot": "apps/base_admin/src",
+  "tags": [],
+  "targets": {
+    "build": {
+      "executor": "@angular/build:application",
+      "outputs": ["{options.outputPath}"],
+      "options": {
+        "outputPath": "dist/apps/base_admin",
+        "browser": "apps/base_admin/src/main.ts",
+        "tsConfig": "apps/base_admin/tsconfig.app.json",
+        "inlineStyleLanguage": "scss",
+        "assets": [
+          "apps/base_admin/src/favicon-16x16.png",
+          "apps/base_admin/src/favicon-32x32.png",
+          "apps/base_admin/src/assets",
+          {
+            "glob": "_redirects",
+            "input": "apps/base_admin/src",
+            "output": "/"
+          }
+        ],
+        "styles": [
+          "node_modules/primeicons/primeicons.css",
+          "apps/base_admin/src/@fuse/styles/tailwind.scss",
+          "apps/base_admin/src/@fuse/styles/themes.scss",
+          "apps/base_admin/src/styles/vendors.scss",
+          "apps/base_admin/src/@fuse/styles/main.scss",
+          "apps/base_admin/src/styles/styles.scss",
+          "apps/base_admin/src/styles/tailwind.scss"
+        ],
+        "stylePreprocessorOptions": {
+          "includePaths": ["apps/base_admin/src/@fuse/styles"]
+        },
+        "allowedCommonJsDependencies": [
+          "apexcharts",
+          "highlight.js",
+          "crypto-js/enc-utf8",
+          "crypto-js/hmac-sha256",
+          "crypto-js/enc-base64",
+          "flat",
+          "quill"
+        ],
+        "scripts": []
+      },
+      "configurations": {
+        "production": {
+          "budgets": [
+            {
+              "type": "initial",
+              "maximumWarning": "3mb",
+              "maximumError": "5mb"
+            },
+            {
+              "type": "anyComponentStyle",
+              "maximumWarning": "75kb",
+              "maximumError": "90kb"
+            }
+          ],
+          "outputHashing": "all"
+        },
+        "development": {
+          "optimization": false,
+          "extractLicenses": false,
+          "sourceMap": true,
+          "namedChunks": true,
+          "fileReplacements": [
+            {
+              "replace": "apps/base_admin/src/environments/environment.ts",
+              "with": "apps/base_admin/src/environments/environment.development.ts"
+            }
+          ]
+        }
+      },
+      "defaultConfiguration": "production"
+    },
+    "serve": {
+      "continuous": true,
+      "executor": "@angular/build:dev-server",
+      "options": {
+        "port": 7700
+      },
+      "configurations": {
+        "production": {
+          "buildTarget": "base_admin:build:production"
+        },
+        "development": {
+          "buildTarget": "base_admin:build:development"
+        }
+      },
+      "defaultConfiguration": "development"
+    },
+    "lint": {
+      "executor": "@nx/eslint:lint"
+    },
+    "test": {
+      "executor": "@angular/build:unit-test",
+      "options": {}
+    },
+    "serve-static": {
+      "continuous": true,
+      "executor": "@nx/web:file-server",
+      "options": {
+        "buildTarget": "base_admin:build",
+        "port": 7700,
+        "staticFilePath": "dist/apps/base_admin/browser",
+        "spa": true
+      }
+    }
+  }
+}

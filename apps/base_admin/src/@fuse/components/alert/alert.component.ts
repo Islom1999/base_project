@@ -1,0 +1,244 @@
+import { BooleanInput, coerceBooleanProperty } from '@angular/cdk/coercion';
+import { NgIf } from '@angular/common';
+import {
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
+  Component,
+  EventEmitter,
+  HostBinding,
+  Input,
+  OnChanges,
+  OnDestroy,
+  OnInit,
+  Output,
+  SimpleChanges,
+  ViewEncapsulation,
+} from '@angular/core';
+import { fuseAnimations } from '@fuse/animations';
+import { FuseAlertService } from '@fuse/components/alert/alert.service';
+import {
+  FuseAlertAppearance,
+  FuseAlertType,
+} from '@fuse/components/alert/alert.types';
+import { FuseIconComponent } from '@fuse/components/icon';
+import { FuseUtilsService } from '@fuse/services/utils/utils.service';
+import { PrimeIcons } from 'primeng/api';
+import { ButtonModule } from 'primeng/button';
+import { filter, Subject, takeUntil } from 'rxjs';
+
+@Component({
+  selector: 'fuse-alert',
+  templateUrl: './alert.component.html',
+  styleUrls: ['./alert.component.scss'],
+  encapsulation: ViewEncapsulation.None,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  animations: fuseAnimations,
+  exportAs: 'fuseAlert',
+  imports: [NgIf, FuseIconComponent, ButtonModule],
+})
+export class FuseAlertComponent implements OnChanges, OnInit, OnDestroy {
+  /* eslint-disable @typescript-eslint/naming-convention */
+  static ngAcceptInputType_dismissible: BooleanInput;
+  static ngAcceptInputType_dismissed: BooleanInput;
+  static ngAcceptInputType_showIcon: BooleanInput;
+  /* eslint-enable @typescript-eslint/naming-convention */
+
+  @Input() appearance: FuseAlertAppearance = 'soft';
+  @Input() dismissed: boolean = false;
+  @Input() dismissible: boolean = false;
+  @Input() name!: string;
+  @Input() showIcon: boolean = true;
+  @Input() type: FuseAlertType = 'primary';
+  @Output() readonly dismissedChanged: EventEmitter<boolean> =
+    new EventEmitter<boolean>();
+
+  protected readonly dismissIcon: string = PrimeIcons.TIMES;
+
+  private _unsubscribeAll: Subject<any> = new Subject<any>();
+  private readonly _defaultIconMap: Record<FuseAlertType, string> = {
+    primary: PrimeIcons.CHECK_CIRCLE,
+    accent: PrimeIcons.CHECK_CIRCLE,
+    warn: PrimeIcons.TIMES_CIRCLE,
+    basic: PrimeIcons.CIRCLE,
+    info: PrimeIcons.INFO_CIRCLE,
+    success: PrimeIcons.CHECK_CIRCLE,
+    warning: PrimeIcons.EXCLAMATION_TRIANGLE,
+    error: PrimeIcons.TIMES_CIRCLE,
+  };
+
+  /**
+   * Constructor
+   */
+  constructor(
+    private _changeDetectorRef: ChangeDetectorRef,
+    private _fuseAlertService: FuseAlertService,
+    private _fuseUtilsService: FuseUtilsService,
+  ) {}
+
+  // -----------------------------------------------------------------------------------------------------
+  // @ Accessors
+  // -----------------------------------------------------------------------------------------------------
+
+  /**
+   * Host binding for component classes
+   */
+  @HostBinding('class') get classList(): any {
+    /* eslint-disable @typescript-eslint/naming-convention */
+    return {
+      'fuse-alert-appearance-border': this.appearance === 'border',
+      'fuse-alert-appearance-fill': this.appearance === 'fill',
+      'fuse-alert-appearance-outline': this.appearance === 'outline',
+      'fuse-alert-appearance-soft': this.appearance === 'soft',
+      'fuse-alert-dismissed': this.dismissed,
+      'fuse-alert-dismissible': this.dismissible,
+      'fuse-alert-show-icon': this.showIcon,
+      'fuse-alert-type-primary': this.type === 'primary',
+      'fuse-alert-type-accent': this.type === 'accent',
+      'fuse-alert-type-warn': this.type === 'warn',
+      'fuse-alert-type-basic': this.type === 'basic',
+      'fuse-alert-type-info': this.type === 'info',
+      'fuse-alert-type-success': this.type === 'success',
+      'fuse-alert-type-warning': this.type === 'warning',
+      'fuse-alert-type-error': this.type === 'error',
+    };
+    /* eslint-enable @typescript-eslint/naming-convention */
+  }
+
+  // -----------------------------------------------------------------------------------------------------
+  // @ Lifecycle hooks
+  // -----------------------------------------------------------------------------------------------------
+
+  /**
+   * On changes
+   *
+   * @param changes
+   */
+  ngOnChanges(changes: SimpleChanges): void {
+    // Dismissed
+    if ('dismissed' in changes) {
+      // Coerce the value to a boolean
+      this.dismissed = coerceBooleanProperty(changes['dismissed'].currentValue);
+
+      // Dismiss/show the alert
+      this._toggleDismiss(this.dismissed);
+    }
+
+    // Dismissible
+    if ('dismissible' in changes) {
+      // Coerce the value to a boolean
+      this.dismissible = coerceBooleanProperty(
+        changes['dismissible'].currentValue,
+      );
+    }
+
+    // Show icon
+    if ('showIcon' in changes) {
+      // Coerce the value to a boolean
+      this.showIcon = coerceBooleanProperty(changes['showIcon'].currentValue);
+    }
+  }
+
+  /**
+   * On init
+   */
+  ngOnInit(): void {
+    // Initialize name if not provided
+    if (!this.name) {
+      this.name = this._fuseUtilsService.randomId();
+    }
+
+    // Subscribe to the dismiss calls
+    this._fuseAlertService.onDismiss
+      .pipe(
+        filter((name) => this.name === name),
+        takeUntil(this._unsubscribeAll),
+      )
+      .subscribe(() => {
+        // Dismiss the alert
+        this.dismiss();
+      });
+
+    // Subscribe to the show calls
+    this._fuseAlertService.onShow
+      .pipe(
+        filter((name) => this.name === name),
+        takeUntil(this._unsubscribeAll),
+      )
+      .subscribe(() => {
+        // Show the alert
+        this.show();
+      });
+  }
+
+  /**
+   * On destroy
+   */
+  ngOnDestroy(): void {
+    // Unsubscribe from all subscriptions
+    this._unsubscribeAll.next(null);
+    this._unsubscribeAll.complete();
+  }
+
+  // -----------------------------------------------------------------------------------------------------
+  // @ Public methods
+  // -----------------------------------------------------------------------------------------------------
+
+  /**
+   * Dismiss the alert
+   */
+  dismiss(): void {
+    // Return if the alert is already dismissed
+    if (this.dismissed) {
+      return;
+    }
+
+    // Dismiss the alert
+    this._toggleDismiss(true);
+  }
+
+  /**
+   * Show the dismissed alert
+   */
+  show(): void {
+    // Return if the alert is already showing
+    if (!this.dismissed) {
+      return;
+    }
+
+    // Show the alert
+    this._toggleDismiss(false);
+  }
+
+  // -----------------------------------------------------------------------------------------------------
+  // @ Private methods
+  // -----------------------------------------------------------------------------------------------------
+
+  /**
+   * Dismiss/show the alert
+   *
+   * @param dismissed
+   * @private
+   */
+  private _toggleDismiss(dismissed: boolean): void {
+    // Return if the alert is not dismissible
+    if (!this.dismissible) {
+      return;
+    }
+
+    // Set the dismissed
+    this.dismissed = dismissed;
+
+    // Execute the observable
+    this.dismissedChanged.next(this.dismissed);
+
+    // Notify the change detector
+    this._changeDetectorRef.markForCheck();
+  }
+
+  /**
+   * Default icon class for the current alert type
+   */
+  protected get defaultIcon(): string {
+    return this._defaultIconMap[this.type] ?? PrimeIcons.INFO_CIRCLE;
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "name": "base_server-e2e",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "implicitDependencies": ["base_server"],
+  "projectType": "application",
+  "targets": {
+    "e2e": {
+      "executor": "@nx/jest:jest",
+      "outputs": ["{workspaceRoot}/coverage/{e2eProjectRoot}"],
+      "options": {
+        "jestConfig": "apps/base_server-e2e/jest.config.cts",
+        "passWithNoTests": true
+      },
+      "dependsOn": ["base_server:build", "base_server:serve"]
+    }
+  }
+}

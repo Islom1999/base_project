@@ -1,0 +1,34 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "outDir": "../../dist/out-tsc",
+    "skipLibCheck": true,
+    "types": [
+      "node"
+    ],
+    "paths": {
+      "@fuse": [
+        "apps/base_admin/src/@fuse"
+      ],
+      "@fuse/*": [
+        "apps/base_admin/src/@fuse/*"
+      ],
+      "app/*": [
+        "apps/base_admin/src/app/*"
+      ],
+      "assets/*": [
+        "apps/base_admin/src/assets/*"
+      ],
+      "environments/*": [
+        "apps/base_admin/src/environments/*"
+      ]
+    }
+  },
+  "include": [
+    "src/**/*.ts"
+  ],
+  "exclude": [
+    "src/**/*.spec.ts",
+    "src/**/*.test.ts"
+  ]
+}
